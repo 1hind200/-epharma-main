@@ -50,8 +50,16 @@ class MedicationController extends Controller
 
     public function destroy(Medication $medication)
     {
+        // Verify that the user owns the pharmacy
+        $pharmacy = \App\Models\Pharmacy::where('user_id', Auth::id())->first();
+        
+        if (!$pharmacy || $medication->pharmacy_id != $pharmacy->id) {
+            return back()->with('error', 'Unauthorized action.');
+        }
+
+        $medicationName = $medication->name;
         $medication->delete();
 
-        return back();
+        return back()->with('success', "Medication '{$medicationName}' has been deleted successfully.");
     }
 }

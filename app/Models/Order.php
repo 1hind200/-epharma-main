@@ -11,7 +11,7 @@ class Order extends Model
     'medication_id',
     'quantity',
     'total_price',
-    'status'
+    'status',
 ];
 
 public function medication()
@@ -21,7 +21,7 @@ public function medication()
 
 public function user()
 {
-    return $this->belongsTo(User::class);
+    return $this->belongsTo(User::class, 'client_id');
 }
 
     public function client()

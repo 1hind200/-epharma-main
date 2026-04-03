@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use App\Models\Order;
@@ -33,7 +32,7 @@ class OrderController extends Controller
             ]);
         }
 
-        return redirect()->route('orders.index')->with('success', 'Commande ajoutée');
+        return back()->with('success', 'Commande ajoutée au panier');
     }
 
         // ✅ NOW it's inside the class
@@ -47,8 +46,9 @@ class OrderController extends Controller
 
         // 📦 Historique (already paid)
         $paid = Order::where('client_id', auth()->id())
-            ->where('status', 'paid')
+            ->where('status', '!=', 'pending')
             ->with('medication')
+            ->latest()
             ->get();
 
         return view('client.orders', compact('pending', 'paid'));
@@ -71,12 +71,89 @@ class OrderController extends Controller
 
         return back();
     }
-    public function checkout()
-    {
-        Order::where('client_id', auth()->id())
-            ->where('status', 'pending')
-            ->update(['status' => 'paid']);
     
-        return back()->with('success', 'Paiement effectué');
+  public function destroy($id)
+{
+    $order = Order::findOrFail($id);
+
+    // تأكد أنه ديال نفس user
+    if ($order->client_id != auth()->id()) {
+        abort(403);
     }
+
+    $order->delete();
+
+    return back()->with('success', 'Commande supprimée');
+}
+public function checkout()
+{
+    
+    $orders = \App\Models\Order::where('client_id', auth()->id())
+        ->where('status', 'pending')
+        ->get();
+ if ($orders->isEmpty()) {
+        return back()->with('error', 'Aucune commande à payer');
+    }
+$time = now(); // 👈 هنا زدناها
+
+foreach ($orders as $order) {
+    $order->status = 'paid';
+    $order->updated_at = $time; // 👈 نفس الوقت لجميع orders
+    $order->save();
+}
+    
+
+    
+$lastOrder = $orders->last();
+
+return redirect()->route('client.receipt', $lastOrder->id);
+}
+    
+    public function checkoutPage()
+    {
+        
+      $orders = Order::where('client_id', auth()->id())
+            ->where('status', 'pending')
+            ->with('medication')
+            ->get();
+    
+
+        return view ('client.checkout', compact('orders'));
+    }
+
+
+
+  public function receiptClient($id){
+
+    // نجيب آخر وقت ديال paiement
+    $lastOrder = Order::findOrFail($id);
+
+    $time = $lastOrder->updated_at;
+
+    // نجيب غير orders ديال نفس الوقت
+    $orders = Order::where('client_id', auth()->id())
+        ->where('status', 'paid')
+        ->where('updated_at', $time)
+        ->with('medication', 'user')
+        ->get();
+
+    return view('client.receipt', compact('orders'));
+}
+    public function receiptLivreur($id){
+$order = Order::with('medication')->findOrFail($id);
+return view('delivery.receipt', compact('order'));
+    }
+
+
+
+            
+ public function livreurOrders()
+{
+    $orders = Order::where('status', 'ready')
+        ->whereDoesntHave('delivery')
+        ->with('medication','user')
+        ->get();
+
+    return view('delivery.orders', compact('orders'));
+}
 }

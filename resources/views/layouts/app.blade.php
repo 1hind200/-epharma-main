@@ -87,7 +87,9 @@
     </nav>
 
     <main class="flex-grow flex flex-col justify-center py-10 px-4 items-center">
-        @yield('content')
+       
+    @yield('content')
+      
     </main>
 
     <footer class="bg-white/40 backdrop-blur-sm py-6 text-center text-slate-500 text-sm mt-auto border-t border-sky-100">

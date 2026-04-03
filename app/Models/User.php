@@ -17,9 +17,9 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    public function pharmacies()
+    public function pharmacy()
     {
-        return $this->hasMany(Pharmacy::class, 'user_id');
+        return $this->hasOne(Pharmacy::class, );
     }
 
     public function orders()
