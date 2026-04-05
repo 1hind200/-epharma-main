@@ -279,15 +279,7 @@
   {{-- ════════════════
        ACTIONS
   ════════════════ --}}
-  @if($status == 'accepted')
-    <form action="{{ route('delivery.start', $order->id) }}" method="POST">
-      @csrf
-      <button type="submit" class="btn-start" style="background:orange;color:white;padding:10px;">
-        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        Démarrer la livraison
-      </button>
-    </form>
-  @endif
+  
 
   @if($status == 'en_route')
     <form action="{{ route('delivery.done', $order->id) }}" method="POST">

@@ -8,6 +8,9 @@ use App\Http\Controllers\ClientController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\MedicationController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ComplaintController;
+
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -36,7 +39,10 @@ Route::post('/profile/update', [PharmacyController::class, 'updateProfile'])->na
    Route::get('/orders', [PharmacyController::class, 'orders'])->name('pharmacy.orders');
 Route::post('/orders/{id}/confirm', [PharmacyController::class, 'confirm'])->name('pharmacy.confirm');
 Route::post('/orders/{id}/cancel', [PharmacyController::class, 'cancel'])->name('pharmacy.cancel');
-        });
+      Route::get('/pharmacy/complaints', [ComplaintController::class, 'index'])
+    ->name('pharmacy.complaints')
+    ->middleware('auth','role:pharmacie');
+});
 
     // LIVREUR
     Route::middleware(['role:livreur'])->prefix('livreur')->group(function () {
@@ -96,6 +102,16 @@ Route::post('/profile/update', [ClientController::class, 'updateProfile'])->name
 
 Route::get('/client/receipt/{id}', [OrderController::class, 'receiptClient'])->name('client.receipt')
 ->middleware('auth', 'role:client');
+
+
+
+Route::post('/complaint', [ComplaintController::class, 'store'])
+    ->name('complaint.store')
+    ->middleware('auth','role:client');
+
+Route::get('/pharmacy/complaints', [ComplaintController::class, 'index'])
+    ->name('pharmacy.complaints')
+    ->middleware('auth','role:pharmacie');
 
 
 });

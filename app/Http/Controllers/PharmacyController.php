@@ -5,14 +5,25 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Order;
+use App\Models\User;
+use App\Notifications\NewDeliveryNotification;
+ use App\Models\Complaint;
 
 class PharmacyController extends Controller
 {
-    public function index()
-    {
-        $user = Auth::user();
-        return view('pharmacy.dashboard', compact('user'));
-    }
+  
+
+public function index()
+{
+    $user = Auth::user();
+
+    $complaints = Complaint::with('client')
+        ->latest()
+        ->take(5) // only last 5 (clean UI)
+        ->get();
+
+    return view('pharmacy.dashboard', compact('user', 'complaints'));
+}
 
     public function profile()
 {
@@ -41,6 +52,9 @@ public function updateProfile(Request $request)
 
 public function orders()
 {
+    // 🔔 MARK NOTIFICATIONS AS READ
+    auth()->user()->unreadNotifications->markAsRead();
+
     // 🔼 commandes à traiter
     $pendingOrders = Order::where('status', 'paid')
         ->with('user', 'medication')
@@ -63,8 +77,17 @@ public function confirm($id)
     $order->status = 'ready';
     $order->save();
 
-   return back()->with('success', 'Commande confirmée');
+    // 🔔 NOTIFY LIVREURS
+    $livreurs = User::where('role', 'livreur')->get();
+
+    foreach ($livreurs as $livreur) {
+        $livreur->notify(new NewDeliveryNotification($order));
+    }
+
+    return back()->with('success', 'Commande confirmée');
 }
+
+
 public function cancel($id)
 {
     $order = Order::findOrFail($id);

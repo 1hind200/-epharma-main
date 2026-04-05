@@ -5,11 +5,15 @@ use App\Models\Order;
 use App\Models\Medication;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use App\Models\User;
+use App\Notifications\NewOrderNotification;
  
 class OrderController extends Controller
 {
     public function store(Request $request)
     {
+
+    
         $med = Medication::findOrFail($request->medication_id);
 
         $order = Order::where('client_id', auth()->id())
@@ -38,6 +42,8 @@ class OrderController extends Controller
         // ✅ NOW it's inside the class
     public function index()
     {
+         // 🔔 MARK CLIENT NOTIFICATIONS AS READ
+    auth()->user()->unreadNotifications->markAsRead();
         // 🛒 Panier (not paid yet)
         $pending = Order::where('client_id', auth()->id())
             ->where('status', 'pending')
@@ -98,13 +104,20 @@ $time = now(); // 👈 هنا زدناها
 
 foreach ($orders as $order) {
     $order->status = 'paid';
-    $order->updated_at = $time; // 👈 نفس الوقت لجميع orders
+    $order->updated_at = $time;
     $order->save();
+
+    // 🔔 SEND NOTIFICATION TO PHARMACIEN
+    $pharmaciens = User::where('role', 'pharmacie')->get();
+
+    foreach ($pharmaciens as $pharmacien) {
+        $pharmacien->notify(new NewOrderNotification($order));
+    }
 }
-    
 
     
 $lastOrder = $orders->last();
+
 
 return redirect()->route('client.receipt', $lastOrder->id);
 }

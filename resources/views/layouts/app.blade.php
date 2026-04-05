@@ -73,16 +73,58 @@
             <span class="bg-sky-100 text-sky-700 text-xs px-2 py-1 rounded-full font-medium shadow-sm">Santé & Livraison</span>
         </a>
         <div class="flex gap-4 items-center">
-            @auth
-                <span class="text-sm font-medium text-slate-500 mr-2">Bonjour, {{ Auth::user()->name }}</span>
-                <form action="{{ route('logout') }}" method="POST">
-                    @csrf
-                    <button type="submit" class="text-sky-700 hover:text-sky-900 font-medium transition-colors">Déconnexion</button>
-                </form>
-            @else
-                <a href="{{ route('login') }}" class="text-sky-700 hover:text-sky-900 font-medium transition-colors py-2">Connexion</a>
-                <a href="{{ route('register') }}" class="btn-primary px-5 py-2 rounded-lg font-medium tracking-wide">Créer un compte</a>
-            @endauth
+           @auth
+    <span class="text-sm font-medium text-slate-500 mr-2">
+        Bonjour, {{ Auth::user()->name }}
+    </span>
+
+    {{-- 🔔 NOTIFICATIONS --}}
+    <div class="relative">
+        <button class="relative text-xl">
+            🔔
+            <span style="position:absolute;top:-5px;right:-10px;background:red;color:white;border-radius:50%;padding:2px 6px;font-size:10px;">
+                {{ auth()->user()->unreadNotifications->count() }}
+            </span>
+        </button>
+
+        {{-- DROPDOWN --}}
+        <div style="position:absolute;right:0;background:white;border:1px solid #ccc;width:250px;display:none;" id="notifBox">
+
+            @forelse(auth()->user()->unreadNotifications as $notif)
+
+    @php
+        $url = '#';
+
+        if(($notif->data['type'] ?? '') == 'complaint') {
+            $url = route('pharmacy.complaints');
+        } elseif(($notif->data['type'] ?? '') == 'order') {
+            $url = route('pharmacy.orders');
+        }
+    @endphp
+
+    <a href="{{ $url }}" 
+       style="display:block; padding:8px; border-bottom:1px solid #eee;">
+
+        {{ $notif->data['message'] }}
+
+    </a>
+
+@empty
+                <div style="padding:8px;">
+                    Aucune notification
+                </div>
+            @endforelse
+
+        </div>
+    </div>
+
+    <form action="{{ route('logout') }}" method="POST">
+        @csrf
+        <button type="submit" class="text-sky-700 hover:text-sky-900 font-medium transition-colors">
+            Déconnexion
+        </button>
+    </form>
+@endauth
         </div>
     </nav>
 
@@ -95,5 +137,19 @@
     <footer class="bg-white/40 backdrop-blur-sm py-6 text-center text-slate-500 text-sm mt-auto border-t border-sky-100">
         &copy; {{ date('Y') }} E-Pharma. Tous droits réservés. L'excellence au service de votre santé.
     </footer>
+
+
+<script>
+document.querySelector('.relative button').addEventListener('click', function() {
+    let box = document.getElementById('notifBox');
+
+    if (box.style.display === 'block') {
+        box.style.display = 'none';
+    } else {
+        box.style.display = 'block';
+    }
+});
+</script>
+    
 </body>
 </html>

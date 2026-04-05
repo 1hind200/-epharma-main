@@ -5,12 +5,13 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Order;
 use App\Models\Delivery;
-
+use App\Notifications\OrderOnTheWayNotification;
 class DeliveryController extends Controller
 {
    
  public function index()
 {
+     auth()->user()->unreadNotifications->markAsRead();
     // 🟢 1. Commandes disponibles (pas encore acceptées)
     $orders = Order::where('status', 'ready')
         ->whereDoesntHave('delivery')
@@ -60,8 +61,11 @@ public function start($id)
     $delivery->status = 'en_route';
     $delivery->save();
 
-    return redirect()->route('delivery.status')
-        ->with('success', '🚚 Livraison en cours');
+    // 🔔 NOTIFY CLIENT
+    $client = $delivery->order->user;
+    $client->notify(new OrderOnTheWayNotification($delivery->order));
+
+    return redirect()->route('delivery.status');
 }
 public function done($id)
 {
